@@ -1,31 +1,27 @@
 # nanolink
 
-**First-party link shortener for [nanoodle](https://nanoodle.com) share
-links.** A tiny Cloudflare Worker + KV that turns a 10–60KB share URL into
-`https://<your-worker>/<8-char-slug>` — with no analytics, no logs, and no
-third party ever seeing the workflow.
+Make a [Nanoodle](https://nanoodle.com) workflow or app link short enough to send in a message. Nanolink stores the full destination and gives it an eight-character code. Anyone with the short link can open the destination and read its contents.
 
-Zero runtime dependencies. One Worker, one KV namespace, and a SQLite-backed
-Durable Object namespace for first-creator coordination.
+## Follow a real example
 
-This is self-hostable infrastructure, not a hosted service. The nanoodle
-editor and app player now call this API for their Share → Shorten button
-(see *Integrating with nanoodle*), expecting the canonical instance at
-**`https://link.nanoodle.com`** — and degrading gracefully to the full-length
-link until that host is deployed. Deploy your own with the quickstart below.
+1. Open the [greeting app](https://nanoodle.com/play#a=H4sIAAAAAAAAA5WRQWrDMBBFr5L89SwaOStdoL1DyUJFk9StLAlZpDZGdy_TRESmptDVgPR5_Dez4Ap9IHgzMDSeE3Pu_QWESzLxHXqpgd5CHwlOZkfwwfII_bpAHuAPIOQ5CiTzlEGYoI9PhPk2zj07Owrv51vjhZ0LKIUqQf1J2EJ8heTsvmV0D8ZH6D22xKY7boZWaoUdOUKDdijlJKb-szF0YnhOYZCk2FfrGFKunQshhzbQPQKmKerUBkz9A_YmHQthNEN0q0P8XkHLJMT1jq_1FLRLbCynPcqpfAPeXMcAFwIAAA). The saved sample reads `Hello, reader!`. Choose **Run** to get `Hello, world!` on your device.
+2. Change **Second text** to `everyone!` and run again. Open **Share**. The app can include `Hello, everyone!` as a sample, even though the shared form starts with `world!`.
+3. Clear **Include sample results** if you want to leave the preview out. Check the full link in a private window. [See what a recipient gets](https://nanoodle.com/guide/share-links#greeting).
+4. For a link you are comfortable publishing, choose **nanolink**. The service receives the entire destination, including the part after `#`. Keep private workflows off shorteners.
 
-## Why this exists
+To try the shortener without publishing anything, run this command from a checkout with a supported version of Node. The test uses the same two public links as this page, a local key-value store and an in-memory creator. It checks both the lookup response and the link a visitor can follow.
 
-nanoodle share links carry the **whole workflow in the URL fragment** and can
-be 10–60KB long. Third-party shorteners like da.gd return the long URL as a
-`Location` response header — and Cloudflare's h3 edge stalls on response
-headers over ~10KB, so the redirect hangs forever.
+```sh
+node --test --test-name-pattern="README examples" test/worker.test.mjs
+```
 
-nanolink sidesteps the header entirely. `GET /<slug>` returns a **200 HTML
-"body bounce"**: the long URL travels in the response *body* — a meta refresh,
-a JS `location.replace(...)`, and a visible fallback link — which has no such
-size limit. Being first-party also means no shortener service ever sees the
-workflow encoded in the link.
+## Why the full link matters
+
+A short name like [`#library=join-two-shots`](https://nanoodle.com/#library=join-two-shots) opens a maintained example. A `#g=` or `#a=` link can hold a whole edited workflow or app. Treat everything after `#` as part of the destination. Dropping it can open an empty page.
+
+Large destinations can exceed the limits on an HTTP `Location` header. A visitor to `GET /<slug>` receives an HTML page with the full URL in the body. It opens that URL and also offers a visible **Continue to nanoodle** link.
+
+This repository contains a Cloudflare Worker, a KV namespace and a SQLite-backed Durable Object that coordinates the first save. It has no runtime package dependencies. See [Deploy](#deploy) to run your own instance.
 
 ## API
 
@@ -36,20 +32,19 @@ service and linking to nanoodle.com — no script, nothing dynamic.
 
 ### `POST /api/links`
 
-```
-POST /api/links
-Content-Type: application/json
-
-{"url": "https://nanoodle.com/play#a=...", "card": "<base64 PNG, optional>"}
-```
-
-Response:
+Send this JSON body with `Content-Type: application/json`. This example opens the [two-camera train edit](https://nanoodle.com/guide/local-edits#join-two-shots). Choose **Use sample**, then **Run** to join two shots without a model call.
 
 ```json
-{"slug": "Qm3xY9_k", "shortUrl": "https://<worker-host>/Qm3xY9_k"}
+{"url":"https://nanoodle.com/#library=join-two-shots"}
 ```
 
-Rules:
+The local test uses `nanolink.example`. A deployed service returns its own host.
+
+```json
+{"slug":"eHTEofUV","shortUrl":"https://nanolink.example/eHTEofUV"}
+```
+
+### Destination and storage
 
 - `url` must be a string, at most **131072** characters, and parse (via
   `new URL`) to origin `https://nanoodle.com` or `https://www.nanoodle.com`
@@ -172,8 +167,8 @@ npm test
 
 ## Privacy stance
 
-- **First-party.** The link never leaves nanoodle infrastructure; no external
-  shortener sees your workflow.
+- **Storage.** The worker stores the destination and serves it to anyone
+  with the slug. It does not forward it to another shortening service.
 - **No logs, no analytics, no cookies.** The worker records nothing about who
   created or followed a link. Workers observability is explicitly disabled in
   `wrangler.jsonc`. KV holds the link record and optional image. The durable
@@ -188,23 +183,13 @@ npm test
 
 ## Integrating with nanoodle
 
-Both nanoodle surfaces — the editor (`index.html`, workflow `#g=` links) and
-the app player (`play.html`, app `#a=` links) — now call this worker from
-their Share popover's Shorten button, replacing the third-party shorteners
-(da.gd/TinyURL) they used before:
+The editor’s **Share workflow** panel and the app’s **Share** panel use the full destination in the dialog. The address bar can lack the workflow data.
 
-- Each page declares the deployed worker as a single constant,
-  **`NANOLINK_ORIGIN`**, next to its shortener code. It defaults to the
-  canonical host `https://link.nanoodle.com`.
-- Shortening is `POST {NANOLINK_ORIGIN}/api/links` with `{"url": <long link>}`,
-  and the returned `shortUrl` is what gets copied/posted.
-- **Fallback:** on *any* failure — network error, non-2xx, or a ~5s timeout
-  (e.g. no instance deployed yet) — the pages simply keep offering the
-  full-length share link, exactly as if shortening had been skipped. The long
-  URL always works; nothing ever falls back to a third party.
-
-Nothing in this repo depends on the pages — the API above is the whole
-contract.
+- **Copy** uses the displayed link. Opening the Share panel in an app can also copy its full link.
+- **nanolink** sends the full URL to `POST /api/links` at `NANOLINK_ORIGIN`, which defaults to `https://link.nanoodle.com`. The editor and app can send a preview card of the steps and wires. The dialog shows the returned `shortUrl`.
+- **da.gd** is a separate, third-party option in Nanoodle. Choosing it sends the destination directly to that service. A failure of nanolink never selects da.gd for the user.
+- **X**, **Reddit** and **Facebook** request a nanolink URL when the displayed link exceeds 2,000 characters. **Email** uses the displayed link.
+- If shortening fails, copy the full link. Send it in a text file if your messaging app cuts it off. Changing the sample choice creates a different destination. It cannot retract a link that has already been shared.
 
 ## Limitations
 

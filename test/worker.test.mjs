@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gzipSync } from "node:zlib";
+import { readFile } from "node:fs/promises";
+import { gunzipSync, gzipSync } from "node:zlib";
 import worker from "../src/worker.mjs";
 import { creatorNamespace } from "../support/sqlite-fixture.mjs";
 import {
@@ -78,6 +79,35 @@ test("POST /api/links stores and returns slug + shortUrl", async () => {
     title: null,
     desc: null,
   });
+});
+
+test("README examples keep the train edit and the greeting intact", async () => {
+  const text = await readFile(new URL("../README.md", import.meta.url), "utf8");
+  const app = text.match(/\[greeting app\]\((https:\/\/nanoodle\.com\/play#a=[\w-]+)\)/)?.[1];
+  assert.ok(app, "Missing greeting link");
+  const data = JSON.parse(gunzipSync(Buffer.from(new URL(app).hash.slice(3), "base64url")));
+  assert.equal(data.name, "Greeting");
+  assert.equal(data.samples[0].v, "Hello, reader!");
+  const [first, second, join] = data.graph.nodes;
+  assert.deepEqual([first.type, second.type, join.type], ["text", "text", "join"]);
+  assert.deepEqual(data.graph.links.map(edge => [edge.from.node, edge.to.node, edge.to.port]),
+    [[first.id, join.id, "a"], [second.id, join.id, "b"]]);
+  assert.equal([first.fields.text, second.fields.text].join(join.fields.sep), "Hello, world!");
+
+  const [request, response] = [...text.matchAll(/```json\n([^`]+)\n```/g)].map(m => JSON.parse(m[1]));
+  assert.deepEqual(request, { url: "https://nanoodle.com/#library=join-two-shots" });
+  const env = { LINKS: kvStub() };
+  for (const url of [request.url, app]) {
+    const created = await postLink(env, { url });
+    assert.equal(created.status, 200);
+    const result = await created.json();
+    if (url === request.url) assert.deepEqual(result, response);
+    const lookup = await call(env, "/api/links/" + result.slug);
+    assert.equal((await lookup.json()).url, url);
+    const page = await (await call(env, new URL(result.shortUrl).pathname)).text();
+    assert.ok(page.includes(url));
+    if (url === app) assert.ok(page.includes('<meta property="og:title" content="Greeting">'));
+  }
 });
 
 test("POST is deterministic and never stores twice", async () => {
