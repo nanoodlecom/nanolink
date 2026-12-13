@@ -185,6 +185,8 @@ test("GET /<slug> returns a 200 body-bounce page, not a redirect", async () => {
   const cspHeader = res.headers.get("content-security-policy");
   assert.match(cspHeader, /default-src 'none'/);
   assert.match(cspHeader, /base-uri 'none'/);
+  assert.match(cspHeader, /img-src data:;/);
+  assert.match(page, /<link rel="icon" type="image\/png" href="data:image\/png;base64,iVBOR/);
   const scriptSrc = cspHeader.match(/script-src ('sha256-[A-Za-z0-9+/=]+')/)?.[1];
   assert.ok(scriptSrc, "script-src is hash-based, not unsafe-inline");
   const source = page.match(/<script>([\s\S]*?)<\/script>/)[1];
@@ -220,6 +222,8 @@ test("scriptless pages (home, 404) get a CSP with no script-src at all", async (
     const cspHeader = res.headers.get("content-security-policy");
     assert.match(cspHeader, /default-src 'none'/, p);
     assert.ok(!cspHeader.includes("script-src"), p);
+    assert.match(cspHeader, /img-src data:;/, p);
+    assert.match(await res.clone().text(), /<link rel="icon" type="image\/png" href="data:image\/png;base64,iVBOR/, p);
     assert.equal(res.headers.get("x-content-type-options"), "nosniff", p);
   }
 });

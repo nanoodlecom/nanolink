@@ -157,6 +157,9 @@ test("notFoundPage and homePage render", () => {
   assert.match(notFoundPage(), /Link not found/);
   assert.match(homePage(), /nanolink/);
   assert.match(homePage(), /No analytics, no logs, no cookies/);
+  assert.match(homePage(), /saves the full destination and any preview image/);
+  assert.match(homePage(), /Anyone with the short link/);
+  assert.ok(homePage().includes('href="https://nanoodle.com/guide/share-links"'));
 });
 
 // --- card metadata (v2) --------------------------------------------------------
@@ -192,6 +195,12 @@ test("graphChainTitle follows links from source nodes", () => {
   // Declaration order is NOT wire order — topology wins.
   const shuffled = { nodes: [...GRAPH.nodes].reverse(), links: GRAPH.links };
   assert.equal(graphChainTitle(shuffled), "text → llm → image");
+});
+
+test("the preview title counts only workflow steps and omits notes", () => {
+  const note = { id: "note", type: "comment", name: "Reading notes" };
+  assert.equal(graphChainTitle({nodes:[note]}), null);
+  assert.equal(graphChainTitle({nodes:[note, ...GRAPH.nodes], links:GRAPH.links}), "text → llm → image");
 });
 
 test("graphChainTitle survives cycles, dangling links, junk nodes", () => {
@@ -311,6 +320,20 @@ test("bouncePage without card metadata serves the generic card (v1-compatible)",
   assert.ok(page.includes(`<meta property="og:title" content="${GENERIC_TITLE}">`));
   assert.ok(page.includes(`<meta property="og:description" content="${CARD_DESC}">`));
   assert.ok(!page.includes('property="og:url"'), "no og:url without a shortUrl");
+});
+
+test("refresh only the obsolete stock description when rendering an older link", () => {
+  const url = "https://nanoodle.com/play#a=abc";
+  const desc = "A visual AI workflow — opens in your browser, runs on your own NanoGPT key. Nothing is uploaded.";
+  const raw = packRecord(url, { title: "A saved app", desc });
+  const old = parseRecord(raw);
+  const page = bouncePage(old.url, old);
+  assert.equal(old.desc, desc);
+  assert.ok(page.includes('<meta property="og:title" content="A saved app">'));
+  assert.ok(page.includes(`<meta property="og:description" content="${CARD_DESC}">`));
+  assert.doesNotMatch(page, /Nothing is uploaded/);
+  assert.match(page, /Anyone with the link/);
+  assert.ok(bouncePage(url,{desc:"Specific description"}).includes('content="Specific description"'));
 });
 
 test("bouncePage escapes hostile card metadata", () => {
