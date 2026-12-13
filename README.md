@@ -108,7 +108,7 @@ URL: the bounce page carries Open Graph + Twitter tags (`og:title`,
 link, `og:image`, and `twitter:card: summary_large_image`). `og:image` is the
 per-link card at `/<slug>/og.png` when the creating client uploaded one — the
 nanoodle editor renders a 1200×630 picture of the workflow's *structure*
-(node cards and wires, never field contents or media) at share time — and
+(step names, port colors and wires) when shortening a link. It
 falls back to nanoodle.com's shared 1200×630 social card otherwise.
 
 The title is derived **once, at store time**, from the workflow already
@@ -117,13 +117,20 @@ encoded in the shared URL's fragment — no fetch, no extra data:
 - `#a=` / `#a=u` (app links): the app's `name`, else the `<title>` of its
   packed `index.html`, else the graph chain below.
 - `#g=` / `#j=` (graph links): a node-type chain like `text → llm → image`,
-  in topological-ish order. Capped at 70 chars.
+  in dependency order when possible. It skips sticky notes and caps the title at 70 characters.
 - Anything undecodable (or no fragment): a generic "A nanoodle workflow"
   card. A malformed fragment can never fail link creation.
 
-The description is a fixed brand line for every card. Titles and
-descriptions derive from user-supplied graph JSON, so they are HTML-escaped
-before hitting the page.
+The image skips prompts, field values, notes and media. Custom step
+names are visible. Keep private information out of them. The destination
+can still contain the full text of the workflow and shared samples.
+[See what a link contains](https://nanoodle.com/guide/share-links).
+
+New cards use a fixed description. The Worker also substitutes this
+description when rendering the previous stock line on an older record.
+Saved destinations, images and titles stay intact. A cached page or
+third-party preview may keep the earlier wording. The Worker HTML-escapes
+both the title and description.
 
 **How this works with the body bounce:** card scrapers read the first HTML
 response, and `GET /<slug>` serves the full page — OG tags included — with

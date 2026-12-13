@@ -92,6 +92,11 @@ export function escapeJsString(s) {
 
 /** Fixed brand line used as og:description on every card. */
 export const CARD_DESC =
+  "Open this shared nanoodle workflow or app in your browser. Anyone with the link can see what was shared.";
+
+// Older stored records claimed that shortening never uploads anything.
+// Refresh that one stock line at read time, leaving the records untouched.
+const OLD_CARD_DESC =
   "A visual AI workflow — opens in your browser, runs on your own NanoGPT key. Nothing is uploaded.";
 
 /** og:title when the fragment can't be decoded (or there is none). */
@@ -221,7 +226,7 @@ function capTitle(s) {
  */
 export function graphChainTitle(graph) {
   const nodes = (Array.isArray(graph?.nodes) ? graph.nodes : [])
-    .filter((n) => n && typeof n.id === "string" && typeof n.type === "string");
+    .filter((n) => n && typeof n.id === "string" && typeof n.type === "string" && n.type !== "comment");
   if (!nodes.length) return null;
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const indeg = new Map(nodes.map((n) => [n.id, 0]));
@@ -348,30 +353,35 @@ export async function inlineScriptHash(source) {
   return `'sha256-${btoa(bin)}'`;
 }
 
+// Nanoodle kit assets/connector.png, 32 × 32. No network fetch before opening a link.
+const CONNECTOR = '<link rel="icon" type="image/png" href="data:image/png;base64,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">';
+
 const PAGE_CSS = `
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1rem;
-    font: 16px/1.6 Manrope, system-ui, sans-serif;
+    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: clamp(12px,4vw,16px);
+    grid-template-columns: minmax(0,1fr); overflow-wrap: anywhere;
+    font: 1rem/1.6 Manrope, system-ui, sans-serif;
     background: #0b0d12; color: #eef1f7;
   }
   main {
-    width: min(100%,34rem); padding: clamp(1.2rem,5vw,2rem); text-align: center;
+    width: min(100%,34rem); min-width: 0; padding: clamp(16px,5vw,2rem); text-align: center;
     border: 1px solid #262c3a; border-radius: 12px; background: #12151d;
   }
   h1 { margin: 0 0 .6rem; font: 400 clamp(1.85rem,7vw,2.8rem)/1.1 Righteous,system-ui,sans-serif; }
   .wordmark { margin: 0 0 1rem; color: #a9b6ff; }
-  p { color: #c3c9d6; }
+  p { color: #c3c9d6; text-wrap: balance; }
+  p a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; }
   a { color: #a9b6ff; text-underline-offset: .2em; }
   a.go {
-    display: inline-flex; min-height: 44px; align-items: center; margin: .65rem 0;
-    padding: .6rem 1.2rem; border-radius: 8px; text-decoration: none; font-weight: 750;
+    display: inline-flex; max-width: 100%; min-height: 44px; align-items: center; margin: .65rem 0;
+    padding: .6rem min(5vw,1.2rem); border-radius: 8px; text-decoration: none; font-weight: 750;
     background: #7c8cff; color: #0b0d12;
   }
   a.go:hover { filter: brightness(1.12); }
   :focus-visible { outline: 2px solid #a9b6ff; outline-offset: 3px; }
-  p.about { font-size: .88rem; }
+  p.about { margin: .4rem 0; font-size: .88rem; }
 `.replace(/\s+/g, " ").trim();
 
 /**
@@ -385,21 +395,22 @@ const PAGE_CSS = `
  *
  * `card` (all optional) drives the Open Graph / Twitter tags so the short
  * link renders a rich preview on X/Reddit/Discord/Slack:
- *   {shortUrl, title, desc, image} — title/desc derive from user-supplied
- * graph JSON, so both are HTML-escaped here; missing pieces fall back to
+ *   {shortUrl, title, desc, image} — titles can come from user-supplied
+ * graph JSON. Escape all metadata here. Missing pieces fall back to
  * the generic card. `image` is the per-slug card PNG URL when one was
  * uploaded at creation time, else the shared brand card.
  */
 export function bouncePage(url, card = {}) {
   const attr = escapeHtml(url);
   const title = escapeHtml(card.title || GENERIC_TITLE);
-  const desc = escapeHtml(card.desc || CARD_DESC);
+  const desc = escapeHtml(!card.desc || card.desc === OLD_CARD_DESC ? CARD_DESC : card.desc);
   const image = escapeHtml(card.image || CARD_IMAGE);
   const ogUrl = card.shortUrl ? `\n<meta property="og:url" content="${escapeHtml(card.shortUrl)}">` : "";
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${CONNECTOR}
 <meta name="robots" content="noindex">
 <meta http-equiv="refresh" content="0;url=${attr}">
 <title>${title} · nanoodle</title>
@@ -416,8 +427,7 @@ export function bouncePage(url, card = {}) {
 <main>
   <h1>Opening your noodle…</h1>
   <a class="go" href="${attr}">Continue to nanoodle &rarr;</a>
-  <p class="about">nanolink is nanoodle&#39;s own link shortener — the whole
-  workflow travels inside the link itself, and nothing is logged.</p>
+  <p class="about">Anyone with this link can open the shared workflow or app.</p>
 </main>
 </html>
 `;
@@ -429,6 +439,7 @@ export function notFoundPage() {
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${CONNECTOR}
 <meta name="robots" content="noindex">
 <title>nanolink — not found</title>
 <style>${BRAND_FONTS}${PAGE_CSS}</style>
@@ -447,13 +458,17 @@ export function homePage() {
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${CONNECTOR}
 <title>nanolink</title>
 <style>${BRAND_FONTS}${PAGE_CSS}</style>
 <main>
   <h1 class="wordmark">nanolink</h1>
-  <p>First-party link shortener for <a href="https://nanoodle.com/">nanoodle</a>
-  share links. No analytics, no logs, no cookies.</p>
+  <p>Short links for nanoodle workflows and apps.</p>
+  <p>When you shorten a link, nanolink saves the full destination and any preview image.
+  Anyone with the short link can open what you shared.</p>
   <a class="go" href="https://nanoodle.com/">Open nanoodle ↗</a>
+  <p><a href="https://nanoodle.com/guide/share-links">See what a link contains</a></p>
+  <p class="about">No analytics, no logs, no cookies.</p>
   <p class="about"><a href="https://branding.nanoodle.com/">Brand guidelines</a></p>
 </main>
 </html>
