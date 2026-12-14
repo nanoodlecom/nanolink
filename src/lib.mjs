@@ -1,4 +1,5 @@
 import { BRAND_FONTS } from "./brand-fonts.mjs";
+import { CONNECTOR_IMAGE, SHORT_LINK, WORDMARK } from "./brand-images.mjs";
 // Pure logic for the nanolink worker: validation, slugs, escaping, card
 // metadata, and HTML pages. No I/O, no state — everything here runs
 // unmodified in plain Node (>= 20, where crypto.subtle, atob, and
@@ -353,35 +354,57 @@ export async function inlineScriptHash(source) {
   return `'sha256-${btoa(bin)}'`;
 }
 
-// Nanoodle kit assets/connector.png, 32 × 32. No network fetch before opening a link.
-const CONNECTOR = '<link rel="icon" type="image/png" href="data:image/png;base64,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">';
+// All illustration, icon and type assets are local. Opening a short link
+// never requires a request to a separate asset or font host.
+const CONNECTOR = `<link rel="icon" type="image/png" href="${CONNECTOR_IMAGE}">`;
+const SIGNATURE = `<div class="signature">
+  <img width="28" height="28" src="${CONNECTOR_IMAGE}" alt="">
+  <img width="110" height="19" src="${WORDMARK}" alt="nanoodle">
+  <span>nanolink</span>
+</div>`;
 
 const PAGE_CSS = `
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: clamp(12px,4vw,16px);
-    grid-template-columns: minmax(0,1fr); overflow-wrap: anywhere;
-    font: 1rem/1.6 Manrope, system-ui, sans-serif;
+    margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
+    padding: clamp(1rem,5vw,3rem); grid-template-columns: minmax(0,1fr); overflow-wrap: anywhere;
+    font: 1rem/1.65 Manrope, system-ui, sans-serif;
     background: #0b0d12; color: #eef1f7;
   }
-  main {
-    width: min(100%,34rem); min-width: 0; padding: clamp(16px,5vw,2rem); text-align: center;
-    border: 1px solid #262c3a; border-radius: 12px; background: #12151d;
-  }
-  h1 { margin: 0 0 .6rem; font: 400 clamp(1.85rem,7vw,2.8rem)/1.1 Righteous,system-ui,sans-serif; }
-  .wordmark { margin: 0 0 1rem; color: #a9b6ff; }
-  p { color: #c3c9d6; text-wrap: balance; }
-  p a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; }
-  a { color: #a9b6ff; text-underline-offset: .2em; }
+  main { width: min(100%,38rem); min-width: 0; }
+  h1 { margin: 0; font: 400 clamp(1.7rem,8.6vw,3.25rem)/1.08 Righteous,system-ui,sans-serif; }
+  p { color: #c3c9d6; }
+  a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%;
+    color: #a9b6ff; text-underline-offset: .2em; }
   a.go {
-    display: inline-flex; max-width: 100%; min-height: 44px; align-items: center; margin: .65rem 0;
-    padding: .6rem min(5vw,1.2rem); border-radius: 8px; text-decoration: none; font-weight: 750;
+    padding: .6rem 1.2rem; border-radius: 8px; text-decoration: none; font-weight: 750;
     background: #7c8cff; color: #0b0d12;
   }
-  a.go:hover { filter: brightness(1.12); }
+  a:hover { color: #eef1f7; }
+  a.go:hover { background: #a9b6ff; color: #0b0d12; }
   :focus-visible { outline: 2px solid #a9b6ff; outline-offset: 3px; }
-  p.about { margin: .4rem 0; font-size: .88rem; }
+  .opening { text-align: center; }
+  .opening h1 { margin: 1rem auto; font-size: clamp(1.5rem,5vw,2.3rem); }
+`.replace(/\s+/g, " ").trim();
+
+const SITE_CSS = `
+  body { background-image: radial-gradient(#1c202b .8px, transparent .8px); background-size: 24px 24px; }
+  .signature, .hero, .actions, footer { display: flex; align-items: center; flex-wrap: wrap; }
+  .signature { gap: .5rem; margin-bottom: 2rem; border-bottom: 1px solid #262c3a; padding-bottom: 1.25rem; }
+  .signature span { padding-inline-start: .85rem; border-left: 1px solid #67728a; margin-inline-start: .35rem;
+    font: .85rem/1.35 ui-monospace,monospace; color: #a9b6ff; }
+  .hero { gap: 1rem; justify-content: space-between; }
+  .hero h1 { flex: 1 1 10rem; }
+  .hero img { width: 30%; height: auto; }
+  h1 span { display: block; color: #a9b6ff; }
+  strong { color: #eef1f7; }
+  .actions { gap: .5rem 1.35rem; margin-block: 1.5rem 2rem; }
+  aside { border: 1px solid #262c3a; border-radius: 12px; padding: 1rem 1.25rem; background: #12151d; }
+  aside h2 { margin: 0; font: 750 1rem/1.5 Manrope,system-ui,sans-serif; }
+  aside p { margin: .25rem 0 0; font-size: .94rem; }
+  footer { justify-content: space-between; color: #aeb7c8; font-size: .86rem; margin-top: .6rem; }
+  @media (max-width: 18rem) { .hero img { order: -1; width: 7rem; max-width: 100%; } }
 `.replace(/\s+/g, " ").trim();
 
 /**
@@ -404,7 +427,11 @@ export function bouncePage(url, card = {}) {
   const attr = escapeHtml(url);
   const title = escapeHtml(card.title || GENERIC_TITLE);
   const desc = escapeHtml(!card.desc || card.desc === OLD_CARD_DESC ? CARD_DESC : card.desc);
+  const customImage = card.image && card.image !== CARD_IMAGE;
   const image = escapeHtml(card.image || CARD_IMAGE);
+  const alt = customImage
+    ? `Shared preview for ${title}`
+    : "Nanoodle editor. Build an AI workflow. Share an app. Five noodles lead to text, image, video, audio and 3D symbols.";
   const ogUrl = card.shortUrl ? `\n<meta property="og:url" content="${escapeHtml(card.shortUrl)}">` : "";
   return `<!doctype html>
 <html lang="en">
@@ -421,10 +448,14 @@ ${CONNECTOR}
 <meta property="og:image" content="${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${alt}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${image}">
+<meta name="twitter:image:alt" content="${alt}">
 <style>${PAGE_CSS}</style>
 <script>${bounceScript(url)}</script>
-<main>
+<main class="opening">
+  <img width="32" height="32" src="${CONNECTOR_IMAGE}" alt="">
   <h1>Opening your noodle…</h1>
   <a class="go" href="${attr}">Continue to nanoodle &rarr;</a>
   <p class="about">Anyone with this link can open the shared workflow or app.</p>
@@ -442,10 +473,11 @@ export function notFoundPage() {
 ${CONNECTOR}
 <meta name="robots" content="noindex">
 <title>nanolink — not found</title>
-<style>${BRAND_FONTS}${PAGE_CSS}</style>
+<style>${BRAND_FONTS}${PAGE_CSS}${SITE_CSS}</style>
 <main>
+  ${SIGNATURE}
   <h1>Link not found</h1>
-  <p>This short link doesn&#39;t exist (or was mistyped).</p>
+  <p>Check the letters and numbers after <strong>link.nanoodle.com/</strong>. If the link is incomplete, ask the sender for a new copy.</p>
   <a class="go" href="https://nanoodle.com/">Go to nanoodle &rarr;</a>
 </main>
 </html>
@@ -459,17 +491,26 @@ export function homePage() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${CONNECTOR}
-<title>nanolink</title>
-<style>${BRAND_FONTS}${PAGE_CSS}</style>
+<title>nanolink · Short links for Nanoodle workflows and apps</title>
+<meta name="description" content="Make a short link from the Share menu in Nanoodle. Check what readers can open before you send it.">
+<style>${BRAND_FONTS}${PAGE_CSS}${SITE_CSS}</style>
 <main>
-  <h1 class="wordmark">nanolink</h1>
-  <p>Short links for nanoodle workflows and apps.</p>
-  <p>When you shorten a link, nanolink saves the full destination and any preview image.
-  Anyone with the short link can open what you shared.</p>
-  <a class="go" href="https://nanoodle.com/">Open nanoodle ↗</a>
-  <p><a href="https://nanoodle.com/guide/share-links">See what a link contains</a></p>
-  <p class="about">No analytics, no logs, no cookies.</p>
-  <p class="about"><a href="https://branding.nanoodle.com/">Brand guidelines</a></p>
+  ${SIGNATURE}
+  <div class="hero">
+    <h1>Share a <span>short link.</span></h1>
+    <img src="${SHORT_LINK}" width="400" height="193" alt="">
+  </div>
+  <p>Choose <strong>Share workflow</strong> in the editor or <strong>Share</strong> in an app.
+  Review what’s included, then choose <strong>nanolink</strong>.</p>
+  <div class="actions">
+    <a class="go" href="https://nanoodle.com/">Open nanoodle ↗</a>
+    <a href="https://nanoodle.com/guide/share-links">See what a link contains</a>
+  </div>
+  <aside>
+    <h2>Before you share</h2>
+    <p>When you shorten a link, nanolink saves the full destination and any preview image. Anyone with the short link can open what you shared.</p>
+  </aside>
+  <footer>No analytics, no logs, no cookies.<a href="https://branding.nanoodle.com/">Brand guidelines</a></footer>
 </main>
 </html>
 `;

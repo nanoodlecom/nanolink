@@ -23,6 +23,21 @@ Large destinations can exceed the limits on an HTTP `Location` header. A visitor
 
 This repository contains a Cloudflare Worker, a KV namespace and a SQLite-backed Durable Object that coordinates the first save. It has no runtime package dependencies. See [Deploy](#deploy) to run your own instance.
 
+## Page artwork
+
+The home and missing-link pages include the Nanoodle connector, wordmark
+and fonts in the HTML. The illustration shows a workflow becoming a short
+link. The redirect page only needs the connector and system type. Opening
+a short link never requests fonts or images from the brand site.
+
+To refresh the artwork, extract the [Nanoodle brand kit](https://branding.nanoodle.com/downloads/)
+and run the following from this repository.
+
+```sh
+node support/sync-brand.mjs /path/to/extracted/kit
+npm test
+```
+
 ## API
 
 ### `GET /`
@@ -130,7 +145,9 @@ New cards use a fixed description. The Worker also substitutes this
 description when rendering the previous stock line on an older record.
 Saved destinations, images and titles stay intact. A cached page or
 third-party preview may keep the earlier wording. The Worker HTML-escapes
-both the title and description.
+the title, description and image text. Open Graph and Twitter use the same
+image. A custom preview uses the escaped title as its label. The stock image
+has its own description.
 
 **How this works with the body bounce:** card scrapers read the first HTML
 response, and `GET /<slug>` serves the full page — OG tags included — with
